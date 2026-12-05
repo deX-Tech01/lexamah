@@ -4,7 +4,11 @@ export async function handler(req:Request,deps:Dependencies={}){
  try{const auth=await s.auth();if(!auth)return s.reply(401,{error:'Log in before downloading materials or lecture notes.'});
  let body;try{body=await s.json();}catch{return s.reply(400,{error:'Enter an access code.'});}
  if(!s.url||!s.publicKey)return s.reply(503,{error:'Downloads are not configured.'});
- const policyResponse=await s.fetcher(`${s.url}/rest/v1/lexamah_download_settings?id=eq.main&select=require_access_code`,{headers:s.apiHeaders(s.publicKey,auth.token),signal:AbortSignal.timeout(15000)});
+ // Read the live policy with the server key after validating the user's session.
+ // This avoids RLS/client-policy mismatches causing the UI and Edge Function
+ // to disagree about whether an access code is required.
+ if(!s.secretKey)return s.reply(503,{error:'Downloads need the Supabase server environment keys.'});
+ const policyResponse=await s.fetcher(`${s.url}/rest/v1/lexamah_download_settings?id=eq.main&select=require_access_code`,{headers:s.apiHeaders(s.secretKey),signal:AbortSignal.timeout(15000)});
  if(!policyResponse.ok)return s.reply(503,{error:'Download settings are unavailable. Ask the administrator to run download-settings.sql.'});
  const policies=await policyResponse.json();if(!Array.isArray(policies)||policies.length!==1||typeof policies[0].require_access_code!=='boolean')return s.reply(503,{error:'Download settings could not be verified. Please contact support.'});
  if(policies[0].require_access_code){

@@ -27,7 +27,7 @@ async function request(path,{method='GET',body,auth=true,prefer='return=represen
   if(signal?.reason?.name==='TimeoutError'||error?.name==='TimeoutError')throw new Error(copyRaw('performance.timeout'));
   throw error;
  }
- if(!response.ok){const error=new Error(data?.msg||data?.message||data?.error_description||data?.error||'The server could not complete this request.');error.codeRequired=data?.code_required===true;error.code=data?.code;error.status=response.status;throw error;}
+ if(!response.ok){const error=new Error(data?.msg||data?.message||data?.error_description||data?.error||'The server could not complete this request.');error.codeRequired=data?.code_required===true||data?.codeRequired===true;error.code=data?.code;error.status=response.status;error.details=data?.details;throw error;}
  return data;
 }
 export const backend={
